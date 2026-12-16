@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><title>Meu Gestor Financeiro</title>
+<meta name="claude:search" content="Gestor de finanças pessoais em português. Controle de salário, reserva de 20%, cartões de crédito compartilhados com familiares, reembolsos, despesas por categoria, planejamento mensal com alertas e simulação de reajuste salarial. Parecido com uma planilha de orçamento doméstico.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap">
+<style>
+:root{--bg:#eef2f4;--s:#fff;--t:#14232b;--m:#5d6f78;--b:#d8e1e5;--a:#0b6e64;--c1:#0b6e64;--c2:#c2410c;--c3:#4f46e5;--ok:#15803d;--bad:#b91c1c;--warn:#b45309;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0d171c;--s:#152229;--t:#e6eef1;--m:#91a5ae;--b:#27393f;--a:#3cc4b3;--c1:#3cc4b3;--c2:#fb923c;--c3:#a5b4fc;--ok:#4ade80;--bad:#f87171;--warn:#fbbf24;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0d171c;--s:#152229;--t:#e6eef1;--m:#91a5ae;--b:#27393f;--a:#3cc4b3;--c1:#3cc4b3;--c2:#fb923c;--c3:#a5b4fc;--ok:#4ade80;--bad:#f87171;--warn:#fbbf24;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--t);font:15px/1.5 Figtree,system-ui,sans-serif}
+header{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:14px 16px;max-width:1040px;margin:auto}
+h1{font-size:20px;font-weight:800;margin:0}h2{font-size:17px;margin:0 0 10px}h3{font-size:15px;margin:14px 0 6px}
+nav{display:flex;gap:6px;overflow-x:auto;padding:0 16px 8px;max-width:1040px;margin:auto}
+nav button{white-space:nowrap;border:1px solid var(--b);background:var(--s);color:var(--t);padding:8px 14px;border-radius:99px;font:inherit;cursor:pointer}
+nav button.on{background:var(--a);color:var(--bg);border-color:var(--a);font-weight:600}
+main{max-width:1040px;margin:auto;padding:8px 16px 40px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-bottom:12px}
+.box{background:var(--s);border:1px solid var(--b);border-radius:10px;padding:14px;margin-bottom:12px}
+.grid .box{margin:0}.k{color:var(--m);font-size:13px}.v{font-size:22px;font-weight:800}
+.ok{color:var(--ok)}.bad{color:var(--bad)}.warn{color:var(--warn)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:end;margin-bottom:8px}
+label{display:flex;flex-direction:column;font-size:12px;color:var(--m);gap:3px}
+input,select{font:inherit;padding:7px 9px;border:1px solid var(--b);border-radius:7px;background:var(--bg);color:var(--t);min-width:0;max-width:100%}
+button.p{background:var(--a);color:var(--bg);border:0;padding:8px 14px;border-radius:7px;font:inherit;font-weight:600;cursor:pointer}
+button.x{background:none;border:0;color:var(--bad);cursor:pointer;font-size:16px}
+.tw{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--b);white-space:nowrap}th{color:var(--m);font-weight:600}
+.al{padding:9px 12px;border-radius:8px;margin-bottom:6px;border-left:4px solid var(--warn);background:var(--bg)}.al.g{border-color:var(--ok)}.al.r{border-color:var(--bad)}
+.bar{height:8px;background:var(--b);border-radius:9px;overflow:hidden}.bar i{display:block;height:100%;background:var(--a)}
+.tag{font-size:12px;padding:2px 8px;border-radius:9px;border:1px solid var(--b);color:var(--m)}
+.lg{display:flex;gap:14px;font-size:13px;color:var(--m);margin-top:4px}.lg b{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px}
+</style></head><body>
+<header><h1>Meu Gestor Financeiro</h1><label>Mês de referência<input type="month" id="mon"></label></header>
+<nav id="nav"></nav><main id="app"></main>
+<script>
+const K='gestorfin1';
+const D={salary:2055,pct:20,sim:null,raises:[],goal:0,moves:[],cards:[{id:1,name:'Nubank',limit:0,close:10,due:17},{id:2,name:'Banco do Brasil',limit:0,close:5,due:12}],people:['Familiar 1','Familiar 2','Familiar 3'],buys:[],refs:[],exps:[],oth:[]};
+let S;try{S=Object.assign({},D,JSON.parse(localStorage.getItem(K)||'{}'))}catch(e){S=D}
+const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
+const $=i=>document.getElementById(i),g=i=>$(i).value,num=i=>parseFloat(String(g(i)).replace(',','.'))||0;
+const brl=v=>(v||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const ym=d=>d.slice(0,7),td=new Date().toISOString().slice(0,10),uid=()=>Date.now()+Math.floor(Math.random()*999);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const addM=(m,k)=>{let[y,x]=m.split('-').map(Number);x+=k-1;y+=Math.floor(x/12);x=((x%12)+12)%12;return y+'-'+String(x+1).padStart(2,'0')};
+const diff=(a,b)=>{const[y,x]=a.split('-').map(Number),[w,z]=b.split('-').map(Number);return(y-w)*12+x-z};
+const lbl=m=>['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'][+m.slice(5)-1]+'/'+m.slice(2,4);
+const CATS=['Alimentação','Transporte','Saúde','Educação','Lazer','Assinaturas','Compras','Moradia','Contas pessoais','Outros'];
+const opt=(a,s)=>a.map(x=>{const[v,l]=Array.isArray(x)?x:[x,x];return`<option value="${esc(v)}"${v==s?' selected':''}>${esc(l)}</option>`}).join('');
+let M=td.slice(0,7),T='dash';
+const tgt=()=>S.salary*S.pct/100,mine=p=>p.who==='me';
+const cardOf=id=>S.cards.find(c=>c.id==id)||{name:'?',close:31,due:1,limit:0};
+const bm=p=>+p.date.slice(8)>cardOf(p.card).close?addM(ym(p.date),1):ym(p.date);
+const inst=(p,m)=>{const k=diff(m,bm(p));return k>=0&&k<p.n?p.v/p.n:0};
+const invs=(m,f=()=>1)=>S.buys.filter(f).reduce((s,p)=>s+inst(p,m),0);
+const expsM=m=>S.exps.filter(e=>e.type==='fixa'?ym(e.date)<=m:ym(e.date)==m);
+const expM=m=>expsM(m).reduce((s,e)=>s+e.v,0),oth=()=>S.oth.reduce((s,o)=>s+o.v,0);
+const refIn=m=>S.refs.filter(r=>ym(r.date)==m).reduce((s,r)=>s+r.v,0);
+const bal=(m='9999-99')=>S.moves.filter(x=>ym(x.date)<=m).reduce((s,x)=>s+(x.t=='d'?x.v:-x.v),0);
+const dep=m=>S.moves.filter(x=>x.t=='d'&&ym(x.date)==m).reduce((s,x)=>s+x.v,0);
+const avail=m=>S.salary-tgt()-expM(m)-invs(m,mine)-oth()+refIn(m);
+const people=()=>[...S.people,'Outros familiares'];
+const owed=w=>S.buys.filter(p=>p.who===w).reduce((s,p)=>s+p.v,0),paid=w=>S.refs.filter(r=>r.who===w).reduce((s,r)=>s+r.v,0);
+const pend=w=>owed(w)-paid(w),pendAll=()=>people().reduce((s,w)=>s+pend(w),0);
+const used=c=>{const cur=td.slice(0,7);return S.buys.filter(p=>p.card==c.id).reduce((s,p)=>s+(p.n-Math.min(p.n,Math.max(0,diff(cur,bm(p)))))*p.v/p.n,0)};
+const pctOf=(a,b)=>b?Math.round(a/b*100):0;
+const kpi=(l,v,c='')=>`<div class="box"><div class="k">${l}</div><div class="v ${c}">${v}</div></div>`;
+const months=n=>Array.from({length:n},(_,i)=>addM(M,i-n+1));
+function chart(labels,series,colors,names){const W=600,H=190,mx=Math.max(1,...series.flat()),gw=W/labels.length,bw=gw*.7/series.length;let s='';
+labels.forEach((l,i)=>{series.forEach((sr,j)=>{const h=Math.max(0,sr[i])/mx*(H-34);s+=`<rect x="${i*gw+gw*.15+j*bw}" y="${H-22-h}" width="${bw-2}" height="${h}" rx="2" fill="${colors[j]}"><title>${names[j]}: ${brl(sr[i])}</title></rect>`});s+=`<text x="${i*gw+gw/2}" y="${H-6}" text-anchor="middle" font-size="12" fill="var(--m)">${lbl(l)}</text>`});
+return`<svg viewBox="0 0 ${W} ${H}" style="width:100%">${s}</svg><div class="lg">${names.map((n,j)=>`<span><b style="background:${colors[j]}"></b>${n}</span>`).join('')}</div>`}
+function alerts(){const a=[],bud=S.salary-tgt(),pers=expM(M)+invs(M,mine)+oth();
+if(pers>bud)a.push(['r',`Gastos pessoais de ${brl(pers)} passaram do orçamento de ${brl(bud)}.`]);
+const av=avail(M);if(av<S.salary*.1)a.push([av<0?'r':'',`Saldo disponível baixo: ${brl(av)}.`]);
+S.cards.forEach(c=>{if(M!==td.slice(0,7))return;const t=invs(M,p=>p.card==c.id);if(!t)return;const d=+td.slice(8),dd=c.due>=d?c.due-d:30-d+c.due;if(dd<=7)a.push(['r',`Fatura ${esc(c.name)} (${brl(t)}) vence em ${dd} dia(s), dia ${c.due}.`])});
+people().forEach(w=>{if(pend(w)>.005)a.push(['',`${esc(w)} ainda deve ${brl(pend(w))}.`])});
+if(dep(M)<tgt()-.005)a.push(['',`Meta de economia do mês não atingida: depositado ${brl(dep(M))} de ${brl(tgt())}.`]);
+return a.length?a.map(x=>`<div class="al ${x[0]}">${x[1]}</div>`).join(''):'<div class="al g">Tudo em dia neste mês.</div>'}
+const T_={dash:'Dashboard',res:'Reserva',card:'Cartões',fam:'Gastos Familiares',exp:'Despesas',plan:'Planejamento',sal:'Evolução Salarial'};
+function dash(){const ms=months(6),ts=ms.map(m=>S.salary),dp=ms.map(m=>expM(m)+invs(m,mine)),df=ms.map(m=>invs(m,p=>!mine(p)));
+const pend_=expsM(M).filter(e=>!(e.paid||[]).includes(M)).reduce((s,e)=>s+e.v,0)+oth();
+return`<div class="grid">${kpi('Salário mensal',brl(S.salary))}${kpi('Destinado à economia',brl(tgt()))}${kpi('Economizado no mês',pctOf(dep(M),S.salary)+'% do salário',dep(M)>=tgt()?'ok':'warn')}${kpi('Despesas pessoais',brl(expM(M)+invs(M,mine)))}${kpi('Gastos familiares nos cartões',brl(invs(M,p=>!mine(p))))}${kpi('A receber dos familiares',brl(pendAll()),pendAll()>0?'warn':'')}${kpi('Total das faturas',brl(invs(M)))}${kpi('Saldo pessoal disponível',brl(avail(M)),avail(M)<0?'bad':'ok')}${kpi('Contas pendentes',brl(pend_))}</div>
+<div class="box"><h2>Alertas</h2>${alerts()}</div>
+<div class="box"><h2>Receitas, despesas pessoais e familiares</h2>${chart(ms,[ts,dp,df],['var(--c1)','var(--c2)','var(--c3)'],['Receita','Pessoais','Familiares'])}</div>
+<div class="box"><h2>Evolução da economia</h2>${chart(ms,[ms.map(m=>bal(m))],['var(--c1)'],['Reserva acumulada'])}</div>`}
+function res(){const b=bal(),gl=S.goal,pr=gl?Math.min(100,pctOf(b,gl)):pctOf(dep(M),tgt());
+const all=[...new Set(S.moves.map(x=>ym(x.date)).concat([M]))].sort().reverse();
+return`<div class="grid">${kpi('Saldo acumulado da reserva',brl(b),'ok')}${kpi('Meta mensal ('+S.pct+'%)',brl(tgt()))}${kpi(gl?'Meta maior atingida':'Meta do mês atingida',pr+'%')}</div>
+<div class="box"><div class="bar"><i style="width:${Math.min(100,pr)}%"></i></div><p class="k">A reserva fica separada do dinheiro disponível para gastos.</p>
+<div class="row"><label>Meta maior (reserva de emergência)<input id="goal" type="number" step="0.01" value="${S.goal||''}" placeholder="Ex.: 10000"></label><button class="p" onclick="S.goal=num('goal');save();render()">Salvar meta</button></div></div>
+<div class="box"><h2>Registrar movimentação</h2><div class="row"><label>Data<input type="date" id="rd" value="${td}"></label><label>Valor (R$)<input id="rv" type="number" step="0.01" value="${tgt()}"></label>
+<button class="p" onclick="mv('d')">Registrar depósito</button><button class="p" style="background:var(--bad)" onclick="mv('r')">Registrar retirada</button></div></div>
+<div class="box"><h2>Simulação</h2><div class="tw"><table><tr><th>Prazo</th><th>Reserva estimada</th></tr>${[6,12,24,36].map(k=>`<tr><td>${k} meses</td><td>${brl(b+k*tgt())}</td></tr>`).join('')}</table></div></div>
+<div class="box"><h2>Histórico mensal</h2><div class="tw"><table><tr><th>Mês</th><th>Depósitos</th><th>Retiradas</th></tr>${all.map(m=>`<tr><td>${lbl(m)}</td><td>${brl(dep(m))}</td><td>${brl(S.moves.filter(x=>x.t=='r'&&ym(x.date)==m).reduce((s,x)=>s+x.v,0))}</td></tr>`).join('')}</table></div>
+<h3>Lançamentos</h3><div class="tw"><table>${S.moves.slice().sort((a,b)=>b.date.localeCompare(a.date)).map(x=>`<tr><td>${x.date}</td><td>${x.t=='d'?'Depósito':'Retirada'}</td><td>${brl(x.v)}</td><td><button class="x" onclick="del('moves',${x.id})">×</button></td></tr>`).join('')||'<tr><td>Nenhum lançamento ainda.</td></tr>'}</table></div></div>`}
+function mv(t){const v=num('rv');if(v<=0)return;S.moves.push({id:uid(),t,date:g('rd')||td,v});save();render()}
+function del(k,id){S[k]=S[k].filter(x=>x.id!=id);save();render()}
+function card(){const bc=c=>{const ms=[addM(M,-2),addM(M,-1),M,addM(M,1),addM(M,2)];
+return`<div class="box"><h2>${esc(c.name)}</h2><div class="row">
+<label>Limite total<input type="number" step="0.01" value="${c.limit}" onchange="ec(${c.id},'limit',+this.value)"></label>
+<label>Fechamento (dia)<input type="number" min="1" max="31" value="${c.close}" onchange="ec(${c.id},'close',+this.value)"></label>
+<label>Vencimento (dia)<input type="number" min="1" max="31" value="${c.due}" onchange="ec(${c.id},'due',+this.value)"></label></div>
+<p>Limite disponível: <b>${brl(c.limit-used(c))}</b> · Fatura de ${lbl(M)}: <b>${brl(invs(M,p=>p.card==c.id))}</b></p>
+<div class="tw"><table><tr><th>Fatura</th>${ms.map(m=>`<th>${lbl(m)}</th>`).join('')}</tr><tr><td>Total</td>${ms.map(m=>`<td>${brl(invs(m,p=>p.card==c.id))}</td>`).join('')}</tr><tr><td>Pessoal</td>${ms.map(m=>`<td>${brl(invs(m,p=>p.card==c.id&&mine(p)))}</td>`).join('')}</tr></table></div></div>`};
+return S.cards.map(bc).join('')+`<div class="box"><h2>Novo cartão</h2><div class="row"><label>Nome<input id="cn"></label><label>Limite<input id="cl" type="number" step="0.01"></label><label>Fecha dia<input id="cc" type="number" value="1"></label><label>Vence dia<input id="cv" type="number" value="10"></label><button class="p" onclick="S.cards.push({id:uid(),name:g('cn')||'Cartão',limit:num('cl'),close:num('cc'),due:num('cv')});save();render()">Adicionar cartão</button></div></div>
+<div class="box"><h2>Nova compra</h2><div class="row"><label>Descrição<input id="pd"></label><label>Valor total<input id="pv" type="number" step="0.01"></label><label>Cartão<select id="pc">${opt(S.cards.map(c=>[c.id,c.name]))}</select></label><label>Data<input id="pt" type="date" value="${td}"></label><label>Categoria<select id="pk">${opt(CATS)}</select></label><label>Parcelas<input id="pn" type="number" min="1" value="1" style="width:80px"></label><label>Responsável<select id="pw">${opt([['me','Pessoal (eu)'],...people()])}</select></label><button class="p" onclick="addBuy()">Registrar compra</button></div></div>
+<div class="box"><h2>Compras</h2><div class="tw"><table><tr><th>Data</th><th>Descrição</th><th>Cartão</th><th>Categoria</th><th>Total</th><th>Parcelas</th><th>1ª cobrança</th><th>Responsável</th><th></th></tr>${S.buys.slice().sort((a,b)=>b.date.localeCompare(a.date)).map(p=>`<tr><td>${p.date}</td><td>${esc(p.desc)}</td><td>${esc(cardOf(p.card).name)}</td><td>${p.cat}</td><td>${brl(p.v)}</td><td>${p.n}x ${brl(p.v/p.n)}</td><td>${lbl(bm(p))}</td><td>${p.who=='me'?'Pessoal':esc(p.who)}</td><td><button class="x" onclick="del('buys',${p.id})">×</button></td></tr>`).join('')||'<tr><td>Nenhuma compra ainda.</td></tr>'}</table></div></div>`}
+function ec(id,k,v){S.cards.find(c=>c.id==id)[k]=v;save();render()}
+function addBuy(){const v=num('pv');if(v<=0)return;S.buys.push({id:uid(),desc:g('pd')||'Compra',v,card:+g('pc'),date:g('pt')||td,cat:g('pk'),n:Math.max(1,Math.round(num('pn'))),who:g('pw')});save();render()}
+function fam(){return`<div class="box"><p class="k">Compras de familiares são valores a receber: não entram nas despesas pessoais e os reembolsos não contam como receita.</p><div class="row"><label>Novo familiar (nome ou apelido)<input id="np"></label><button class="p" onclick="const n=g('np').trim();if(n&&!people().includes(n)){S.people.push(n);save();render()}">Adicionar familiar</button></div></div>`+
+people().map(w=>{const bs=S.buys.filter(p=>p.who===w),rs=S.refs.filter(r=>r.who===w),pd=pend(w);
+return`<div class="box"><h2>${esc(w)} <span class="tag">${pd>.005?'Pendente':'Quitado'}</span></h2><div class="grid">${kpi('Total de compras',bs.length+' ('+bs.filter(p=>p.n>1).length+' parceladas)')}${kpi('Total devido',brl(owed(w)))}${kpi('Já reembolsado',brl(paid(w)),'ok')}${kpi('Saldo pendente',brl(pd),pd>.005?'warn':'ok')}</div>
+<p class="k">Cartões usados: ${[...new Set(bs.map(p=>cardOf(p.card).name))].join(', ')||'nenhum'}</p>
+<div class="row"><label>Data<input type="date" id="fd_${esc(w)}" value="${td}"></label><label>Valor reembolsado<input type="number" step="0.01" id="fv_${esc(w)}" value="${pd>0?pd.toFixed(2):''}"></label><button class="p" onclick="refund(this.dataset.w)" data-w="${esc(w)}">Registrar reembolso</button></div>
+<div class="tw"><table>${bs.map(p=>`<tr><td>${p.date}</td><td>${esc(p.desc)}</td><td>${esc(cardOf(p.card).name)}</td><td>${p.n}x ${brl(p.v/p.n)}</td><td>${brl(p.v)}</td></tr>`).join('')}${rs.map(r=>`<tr><td>${r.date}</td><td class="ok">Reembolso recebido</td><td></td><td></td><td class="ok">- ${brl(r.v)} <button class="x" onclick="del('refs',${r.id})">×</button></td></tr>`).join('')}${bs.length+rs.length?'':'<tr><td>Sem registros. Lance compras na aba Cartões.</td></tr>'}</table></div></div>`}).join('')}
+function refund(w){const v=parseFloat(String($('fv_'+w).value).replace(',','.'))||0;if(v<=0)return;S.refs.push({id:uid(),who:w,date:$('fd_'+w).value||td,v});save();render()}
+function exp(){const L=expsM(M);return`<div class="box"><h2>Nova despesa</h2><div class="row"><label>Descrição<input id="ed"></label><label>Valor<input id="ev" type="number" step="0.01"></label><label>Categoria<select id="ek">${opt(CATS)}</select></label><label>Tipo<select id="et">${opt([['fixa','Fixa (repete todo mês)'],['variavel','Variável'],['parcelada','Parcelada']])}</select></label><label>Data<input id="edt" type="date" value="${td}"></label><button class="p" onclick="const v=num('ev');if(v>0){S.exps.push({id:uid(),desc:g('ed')||'Despesa',v,cat:g('ek'),type:g('et'),date:g('edt')||td,paid:[]});save();render()}">Adicionar despesa</button></div></div>
+<div class="box"><h2>Despesas de ${lbl(M)}</h2><div class="tw"><table>${L.map(e=>{const p=(e.paid||[]).includes(M);return`<tr><td>${esc(e.desc)}</td><td>${e.cat}</td><td>${e.type}</td><td>${brl(e.v)}</td><td><button class="tag" onclick="pay(${e.id})">${p?'Paga':'Marcar como paga'}</button></td><td><button class="x" onclick="del('exps',${e.id})">×</button></td></tr>`}).join('')||'<tr><td>Nenhuma despesa neste mês.</td></tr>'}</table></div></div>
+<div class="box"><h2>Peso de cada categoria no salário</h2><p class="k">Inclui despesas e parcelas pessoais dos cartões.</p>${CATS.map(c=>{const v=expsM(M).filter(e=>e.cat==c).reduce((s,e)=>s+e.v,0)+invs(M,p=>mine(p)&&p.cat==c);return`<div class="row" style="margin:4px 0"><span style="width:130px">${c}</span><div class="bar" style="flex:1"><i style="width:${Math.min(100,pctOf(v,S.salary))}%"></i></div><span style="width:130px;text-align:right">${brl(v)} (${(v/S.salary*100).toFixed(1)}%)</span></div>`}).join('')}</div>`}
+function pay(id){const e=S.exps.find(x=>x.id==id);e.paid=e.paid||[];const i=e.paid.indexOf(M);i<0?e.paid.push(M):e.paid.splice(i,1);save();render()}
+function plan(){const rows=[['Salário recebido',S.salary,1],['(-) Reserva de '+S.pct+'%',-tgt()],['(-) Despesas pessoais',-expM(M)],['(-) Faturas pessoais dos cartões',-invs(M,mine)],['(+) Reembolsos familiares recebidos',refIn(M)],['(-) Outras obrigações',-oth()]];
+return`<div class="box"><h2>Planejamento de ${lbl(M)}</h2><table>${rows.map(r=>`<tr><td>${r[0]}</td><td style="text-align:right" class="${r[1]<0?'bad':'ok'}">${brl(r[1])}</td></tr>`).join('')}<tr><th>Dinheiro realmente disponível</th><th style="text-align:right" class="${avail(M)<0?'bad':'ok'}">${brl(avail(M))}</th></tr></table></div>
+<div class="box"><h2>Alertas</h2>${alerts()}</div>
+<div class="box"><h2>Outras obrigações mensais</h2><div class="row"><label>Descrição<input id="od"></label><label>Valor<input id="ov" type="number" step="0.01"></label><button class="p" onclick="const v=num('ov');if(v>0){S.oth.push({id:uid(),desc:g('od')||'Obrigação',v});save();render()}">Adicionar</button></div><div class="tw"><table>${S.oth.map(o=>`<tr><td>${esc(o.desc)}</td><td>${brl(o.v)}</td><td><button class="x" onclick="del('oth',${o.id})">×</button></td></tr>`).join('')||'<tr><td>Nenhuma obrigação cadastrada.</td></tr>'}</table></div></div>`}
+function sal(){const p=S.sim?S.sim.pct:0,ns=S.salary*(1+p/100),nt=ns*S.pct/100;
+return`<div class="box"><h2>Salário e meta</h2><div class="row"><label>Salário atual (R$)<input id="sv" type="number" step="0.01" value="${S.salary}"></label><label>Meta de economia (%)<input id="sp" type="number" step="0.1" value="${S.pct}"></label><button class="p" onclick="S.salary=num('sv');S.pct=num('sp');save();render()">Salvar</button></div><p class="k">Reserva: ${brl(tgt())} · Restante após a reserva: ${brl(S.salary-tgt())}</p></div>
+<div class="box"><h2>Simular reajuste anual</h2><div class="row"><label>Reajuste oficial do salário mínimo (%)<input id="rp" type="number" step="0.01" value="${S.sim?S.sim.pct:''}"></label><button class="p" onclick="S.sim={pct:num('rp')};save();render()">Simular</button></div>
+${S.sim?`<div class="grid">${kpi('Salário atual',brl(S.salary))}${kpi('Novo salário <span class="tag">simulado</span>',brl(ns))}${kpi('Reserva de '+S.pct+'% atualizada',brl(nt))}${kpi('Restante após a reserva',brl(ns-nt))}</div><p class="k">A simulação não altera seu salário. Confirme só quando o reajuste valer no seu contracheque.</p><button class="p" onclick="S.raises.push({date:td,pct:S.sim.pct,old:S.salary,nw:S.salary*(1+S.sim.pct/100)});S.salary=S.salary*(1+S.sim.pct/100);S.sim=null;save();render()">Confirmar reajuste e atualizar salário</button> <button class="tag" onclick="S.sim=null;save();render()">Descartar</button>`:'<p class="k">Informe o percentual para ver o novo salário e a nova meta.</p>'}</div>
+<div class="box"><h2>Reajustes confirmados</h2><div class="tw"><table>${S.raises.map(r=>`<tr><td>${r.date}</td><td>${r.pct}%</td><td>${brl(r.old)} → ${brl(r.nw)}</td><td><span class="tag">confirmado</span></td></tr>`).join('')||'<tr><td>Nenhum reajuste confirmado ainda.</td></tr>'}</table></div></div>`}
+function render(){$('nav').innerHTML=Object.entries(T_).map(([k,l])=>`<button class="${k==T?'on':''}" onclick="T='${k}';render()">${l}</button>`).join('');
+$('app').innerHTML=({dash,res,card,fam,exp,plan,sal})[T]();$('mon').value=M}
+$('mon').onchange=e=>{if(e.target.value){M=e.target.value;render()}};
+render();
+</script></body></html>
